@@ -17,8 +17,8 @@ val echo_lyrics_amll = extension {
     )
     val lyricsSettings = LyricsSettings(
         strings = mapOf(AmllSource.KEY_ENDPOINT to { endpoint.value }),
-        booleans = mapOf(),
-        ints = mapOf(),
+        booleans = emptyMap(),
+        ints = emptyMap(),
     )
     val source: LyricsSource = AmllSource()
 

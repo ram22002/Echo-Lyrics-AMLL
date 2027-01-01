@@ -37,7 +37,7 @@ internal class AmllSource : LyricsSource {
                 Lyrics(
                     id = "amll:$id",
                     title = candidate.title,
-                    subtitle = candidate.artist + " • AMLL",
+                    subtitle = candidate.artist + " • Word-synced",
                     content = null,
                     extras = mapOf("id" to id.toString()),
                 )
