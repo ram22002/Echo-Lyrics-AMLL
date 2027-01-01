@@ -13,7 +13,7 @@ class ExtensionTest {
         id = "echo_lyrics_amll"
         packageId = "dev.brahmkshatriya.echo.extension.echo_lyrics_amll"
         name = "AMLL"
-        version = "1.1.1"
+        version = "1.1.2"
         permissions { http("api.amll.dev") }
     }
 
