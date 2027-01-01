@@ -1,5 +1,23 @@
 plugins {
-    alias(libs.plugins.android.application) apply false
-    alias(libs.plugins.kotlin.android) apply false
-    alias(libs.plugins.kotlin.jvm) apply false
+    id("dev.brahmkshatriya.echo.wasm") version "1.1.1"
+}
+
+echoExtensionRepo {
+    packageId = "dev.brahmkshatriya.echo.extension.echo_lyrics_amll"
+    version = "1.1.0"
+    versionCode = 1
+    minEchoVersion = "0.1.0"
+    author("ram22002", "https://github.com/ram22002")
+    repoUrl = "https://github.com/ram22002/Echo-Lyrics-AMLL"
+    license = "GPL-3.0"
+
+    extension("echo_lyrics_amll") {
+        name = "AMLL"
+        description = "Apple Music Like Lyrics database (AMLL DB) TTML."
+        tags("lyrics")
+
+        permissions {
+            http("api.amll.dev")
+        }
+    }
 }

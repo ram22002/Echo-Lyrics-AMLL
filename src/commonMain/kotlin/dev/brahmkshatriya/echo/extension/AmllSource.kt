@@ -1,17 +1,15 @@
 package dev.brahmkshatriya.echo.extension
 
-import dev.brahmkshatriya.echo.common.models.Lyrics
-import dev.brahmkshatriya.echo.common.models.Track
-import dev.brahmkshatriya.echo.common.settings.Setting
-import dev.brahmkshatriya.echo.common.settings.SettingTextInput
-import dev.brahmkshatriya.echo.common.settings.Settings
+import dev.brahmkshatriya.echo.models.Lyrics
+import io.ktor.client.HttpClient
+import dev.brahmkshatriya.echo.models.Track
 
 /** AMLL DB via api.amll.dev. The lyrics are Apple-style TTML keyed by an AMLL id. */
 internal class AmllSource : LyricsSource {
 
     private val throttle = Throttle(350)
 
-    override suspend fun search(track: Track, settings: Settings?): List<Lyrics> {
+    override suspend fun search(http: HttpClient, track: Track, settings: LyricsSettings?): List<Lyrics> {
         val query = track.query()
         if (query.title.isBlank()) return emptyList()
         val base = baseUrl(settings)
@@ -19,7 +17,7 @@ internal class AmllSource : LyricsSource {
             "&artistName=" + Http.encode(query.artist) +
             if (query.album.isNotBlank()) "&albumName=" + Http.encode(query.album) else ""
         throttle.await()
-        val body = runCatching { Http.get(url) }.getOrNull() ?: return emptyList()
+        val body = runCatching { Http.get(http, url) }.getOrNull() ?: return emptyList()
         val items = runCatching {
             Http.json(body).obj()?.obj("data")?.arr("items").objects()
         }.getOrNull() ?: return emptyList()
@@ -40,26 +38,26 @@ internal class AmllSource : LyricsSource {
                     id = "amll:$id",
                     title = candidate.title,
                     subtitle = candidate.artist + " • AMLL",
-                    lyrics = null,
+                    content = null,
                     extras = mapOf("id" to id.toString()),
                 )
             }
     }
 
-    override suspend fun load(lyrics: Lyrics, settings: Settings?): Lyrics {
+    override suspend fun load(http: HttpClient, lyrics: Lyrics, settings: LyricsSettings?): Lyrics {
         val id = lyrics.extras["id"] ?: throw LyricsException("AMLL candidate is missing its id")
         val base = baseUrl(settings)
         throttle.await()
-        val root = Http.json(Http.get("$base/get?id=" + Http.encode(id) + "&format=ttml")).obj()
+        val root = Http.json(Http.get(http, "$base/get?id=" + Http.encode(id) + "&format=ttml")).obj()
             ?: throw LyricsException("AMLL returned an empty response")
         val ttml = root.obj("data")?.str("lyrics")
             ?: throw LyricsException("AMLL has no lyrics document for this id")
         val lines = Ttml.parse(ttml)
         if (lines.isEmpty()) throw LyricsException("AMLL TTML could not be parsed")
-        return lyrics.copy(lyrics = timed(lines, wordLevel = lines.any { it.words.size > 1 }))
+        return lyrics.copy(content = timed(lines, wordLevel = lines.any { it.words.size > 1 }))
     }
 
-    private fun baseUrl(settings: Settings?): String {
+    private fun baseUrl(settings: LyricsSettings?): String {
         val override = settings?.getString(KEY_ENDPOINT)?.trim().orEmpty()
         val base = override.ifEmpty { BASE_URL }
         return base.trimEnd('/')
@@ -68,14 +66,5 @@ internal class AmllSource : LyricsSource {
     companion object {
         const val KEY_ENDPOINT = "endpoint"
         private const val BASE_URL = "https://api.amll.dev/v1/lyrics"
-
-        fun settings(): List<Setting> = listOf(
-            SettingTextInput(
-                title = "API endpoint",
-                key = KEY_ENDPOINT,
-                summary = "Leave blank for https://api.amll.dev/v1/lyrics",
-                defaultValue = "",
-            ),
-        )
     }
 }
